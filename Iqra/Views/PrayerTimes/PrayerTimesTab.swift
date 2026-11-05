@@ -44,7 +44,7 @@ struct PrayerTimesTab: View {
                       }
                       
                       Label {
-                          Text("Muslim World League Method")
+                          Text("Automatic (based on location)")
                       } icon: {
                           Image(systemName: "sum")
                       }

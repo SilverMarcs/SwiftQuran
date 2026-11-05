@@ -9,7 +9,6 @@ enum PrayerTimesAPI {
         components.queryItems = [
             URLQueryItem(name: "latitude", value: String(latitude)),
             URLQueryItem(name: "longitude", value: String(longitude)),
-            URLQueryItem(name: "method", value: "2"),
         ]
 
         guard let url = components.url else {
