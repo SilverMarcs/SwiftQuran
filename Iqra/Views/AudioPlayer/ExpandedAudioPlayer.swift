@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ExpandedAudioPlayer: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     @Environment(AudioPlayerManager.self) var manager
     
     private var sliderRange: ClosedRange<Double> {
@@ -20,13 +21,7 @@ struct ExpandedAudioPlayer: View {
                             .padding(8)
                     }
                     
-                    Button {
-                        if manager.isPlaying {
-                            manager.pause()
-                        } else {
-                            resumePlayback()
-                        }
-                    } label: {
+                    Button(action: manager.togglePlayback) {
                         Image(systemName: manager.isPlaying ? "pause.fill" : "play.fill")
                             .contentTransition(.symbolEffect(.replace))
                             .font(.largeTitle)
@@ -56,13 +51,12 @@ struct ExpandedAudioPlayer: View {
         }
         .padding()
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(manager.currentSurahTitle)
+        .navigationTitle(manager.currentSurah?.title(showEnglishTranslation: showEnglishTranslation) ?? "")
         .navigationSubtitle(manager.currentAyahLabel)
-    }
-    
-    private func resumePlayback() {
-        if let currentVerse = manager.currentVerse {
-            manager.play(verse: currentVerse)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ContinuousPlaybackButton()
+            }
         }
     }
 }

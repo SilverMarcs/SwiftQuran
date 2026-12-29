@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SurahDetailView: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     @Environment(ReadingProgressManager.self) var progressManager
 
     @State private var hasPerformedInitialScroll = false
@@ -29,7 +30,7 @@ struct SurahDetailView: View {
         ScrollViewReader { proxy in
             List {
                 ForEach(verses, id: \.id) { verse in
-                    VerseRow(verse: verse, surahTitle: surah.translation)
+                    VerseRow(verse: verse, verses: verses, surah: surah)
                         .id(scrollIdentifier(for: verse))
                         .listRowSeparator(.hidden, edges: .top)
                         .listRowSeparator(.visible, edges: .bottom)
@@ -65,7 +66,7 @@ struct SurahDetailView: View {
                 }
             }
             #if os(macOS)
-            .navigationSubtitle(surah.translation)
+            .navigationSubtitle(showEnglishTranslation ? surah.translation : "")
             #endif
         }
     }

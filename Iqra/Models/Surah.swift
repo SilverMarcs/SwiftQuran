@@ -18,6 +18,10 @@ struct Surah: Identifiable, Hashable {
 
     var totalVerses: Int { ayatTo - ayatFrom + 1 }
 
+    func title(showEnglishTranslation: Bool) -> String {
+        showEnglishTranslation ? translation : transliteration
+    }
+
     static func == (lhs: Surah, rhs: Surah) -> Bool {
         lhs.id == rhs.id
     }

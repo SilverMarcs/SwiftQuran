@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SavedVerseRow: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     let verse: Verse
     
     var body: some View {
@@ -11,13 +12,15 @@ struct SavedVerseRow: View {
                 .environment(\.layoutDirection, .rightToLeft)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            
-            Text("\(verse.verseIndex) • \(verse.translation)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(1)
-                .truncationMode(.tail)
+
+            if showEnglishTranslation {
+                VerseTranslation(verse: verse)
+            } else {
+                Text("Ayah \(verse.verseIndex)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.vertical, 4)
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SavedVersesList: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     @Environment(SavedVersesManager.self) var savedVersesManager
     @Environment(QuranDataManager.self) var dataManager
 
@@ -27,7 +28,7 @@ struct SavedVersesList: View {
                     .listRowSeparator(.hidden)
             } else {
                 ForEach(groupedVerses, id: \.0.id) { surah, verses in
-                    Section(header: Text(surah.translation)) {
+                    Section(header: Text(surah.title(showEnglishTranslation: showEnglishTranslation))) {
                         ForEach(verses, id: \.id) { verse in
                             NavigationLink(destination: SurahDetailView(surah: surah, dataManager: dataManager, initialVerseNumberToScrollTo: verse.verseIndex)) {
                                 SavedVerseRow(verse: verse)

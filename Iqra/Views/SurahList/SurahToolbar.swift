@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SurahToolbar: ToolbarContent {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     let surah: Surah
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -22,10 +23,12 @@ struct SurahToolbar: ToolbarContent {
                         fontSize: $arabicTextFontSize
                     )
 
-                    FontSizeControl(
-                        title: "English",
-                        fontSize: $translationFontSize
-                    )
+                    if showEnglishTranslation {
+                        FontSizeControl(
+                            title: "English",
+                            fontSize: $translationFontSize
+                        )
+                    }
                 }
                 .padding()
                 .presentationCompactAdaptation(.popover)

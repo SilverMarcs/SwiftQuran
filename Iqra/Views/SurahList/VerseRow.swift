@@ -1,24 +1,19 @@
 import SwiftUI
-import AVKit
 
 struct VerseRow: View {
     let verse: Verse
-    var surahTitle: String = ""
+    let verses: [Verse]
+    let surah: Surah
 
-    @AppStorage("arabicTextFontSize") var arabicTextFontSize: Double = 26
-    @AppStorage("translationFontSize") var translationFontSize: Double = 18
-    
-    @Environment(ReadingProgressManager.self) var progressManager
-    @Environment(SavedVersesManager.self) var savedVersesManager
-    @Environment(AudioPlayerManager.self) var audioPlayer
+    @AppStorage("arabicTextFontSize") private var arabicTextFontSize: Double = 26
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
+    @Environment(ReadingProgressManager.self) private var progressManager
+    @Environment(SavedVersesManager.self) private var savedVersesManager
+    @Environment(AudioPlayerManager.self) private var audioPlayer
 
-    private var verseId: String {
-        "verse_\(verse.verseKey)"
-    }
-
-    private var isCurrentVerse: Bool {
-        audioPlayer.currentVerseId == verseId
-    }
+    private var isPlaying: Bool { audioPlayer.currentVerse?.id == verse.id && audioPlayer.isPlaying }
+    private var isSaved: Bool { savedVersesManager.isSaved(verse: verse) }
+    private var isMarked: Bool { progressManager.isProgress(for: verse) }
 
     var body: some View {
         NavigationLink(value: verse) {
@@ -36,29 +31,27 @@ struct VerseRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, .rightToLeft)
 
-                Text("\(verse.verseIndex) • \(verse.translation)")
-                    .textSelection(.enabled)
-                    .font(.system(size: translationFontSize))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                
+                if showEnglishTranslation {
+                    VerseTranslation(verse: verse)
+                        .textSelection(.enabled)
+                }
+
                 HStack {
                     Button {
                         savedVersesManager.toggleSaved(verse: verse)
                     } label: {
-                        Image(systemName: savedVersesManager.isSaved(verse: verse) ? "heart.fill" : "heart")
+                        Image(systemName: isSaved ? "heart.fill" : "heart")
                             .frame(width: 20, height: 20)
                     }
-                    .buttonStyle(.glass)
-                    .foregroundStyle(savedVersesManager.isSaved(verse: verse) ? .red : .secondary)
+                    .foregroundStyle(isSaved ? .red : .secondary)
+                    .accessibilityLabel(isSaved ? "Remove from Saved" : "Save ayah")
 
                     VerseReferenceIndicators(verse: verse)
 
                     if verse.isProstrationVerse {
                         Text("Sajdah")
                             .font(.caption.bold())
-                        .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondary)
                     }
 
                     Spacer()
@@ -66,39 +59,39 @@ struct VerseRow: View {
                     Button {
                         progressManager.toggleProgress(for: verse)
                     } label: {
-                        Image(systemName: progressManager.isProgress(for: verse) ? "bookmark.fill" : "bookmark")
+                        Image(systemName: isMarked ? "bookmark.fill" : "bookmark")
                             .frame(width: 20, height: 20)
                     }
-                    .buttonStyle(.glass)
-                    .foregroundStyle(progressManager.isProgress(for: verse) ? .accent : .secondary)
+                    .foregroundStyle(isMarked ? .accent : .secondary)
+                    .accessibilityLabel(isMarked ? "Clear reading progress" : "Mark reading progress")
 
-                    Button {
-                        if isCurrentVerse && audioPlayer.isPlaying {
-                            audioPlayer.pause()
-                        } else {
-                            audioPlayer.play(verse: verse, surahTitle: surahTitle)
-                        }
-                    } label: {
-                        Image(systemName: (isCurrentVerse && audioPlayer.isPlaying) ? "pause.fill" : "play.fill")
+                    Button(action: togglePlayback) {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                             .frame(width: 20, height: 20)
                     }
-                    .buttonStyle(.glass)
-                    .foregroundStyle((isCurrentVerse && audioPlayer.isPlaying) ? .accent : .secondary)
+                    .foregroundStyle(isPlaying ? .accent : .secondary)
+                    .accessibilityLabel(isPlaying ? "Pause ayah \(verse.verseIndex)" : "Play ayah \(verse.verseIndex)")
                 }
-                #if os(macOS)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
-                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(.primary)
         .navigationLinkIndicatorVisibility(.hidden)
-        .id("verse\(verse.id)")
+    }
+
+    private func togglePlayback() {
+        if isPlaying {
+            audioPlayer.pause()
+        } else {
+            audioPlayer.play(verse: verse, in: verses, surah: surah)
+        }
     }
 }
 
 #Preview {
-    VerseRow(verse: Mock.verse)
+    VerseRow(verse: Mock.verse, verses: [Mock.verse], surah: Mock.surah)
         .padding()
         .environment(QuranDataManager())
         .environment(ReadingProgressManager())

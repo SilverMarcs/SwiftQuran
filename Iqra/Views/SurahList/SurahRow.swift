@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SurahRow: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     let surah: Surah
     @Environment(ReadingProgressManager.self) var progressManager
 
@@ -15,7 +16,7 @@ struct SurahRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(surah.transliteration)
                     .font(.headline)
-                Text("\(surah.translation) • \(surah.name)")
+                Text(showEnglishTranslation ? "\(surah.translation) • \(surah.name)" : surah.name)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

@@ -4,15 +4,12 @@ struct ContentView: View {
     @Environment(AudioPlayerManager.self) var audioManager
     
     @State private var selectedTab: Tabs = .surahList
-    @State private var searchText: String = ""
     
     @Namespace private var audioPlayerAnimation
 
     @State private var isPlayerExpanded = false
 
     var body: some View {
-        @Bindable var manager = audioManager
-
         TabView(selection: $selectedTab) {
             Tab("Surahs", systemImage: "book", value: .surahList) {
                 NavigationStack {
@@ -49,17 +46,15 @@ struct ContentView: View {
         }
         .tabViewSearchActivation(.searchTabSelection)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .environment(\.requestAudioPlayerExpansion) {
-            isPlayerExpanded = true
-        }
         .tabViewBottomAccessory(isEnabled: audioManager.currentVerse != nil) {
             InlineAudioPlayer()
+                .onTapGesture { isPlayerExpanded = true }
                 .matchedTransitionSource(id: "MINIPLAYER", in: audioPlayerAnimation)
         }
         .sheet(isPresented: $isPlayerExpanded) {
             NavigationStack {
                 ExpandedAudioPlayer()
-                    .presentationDetents([.fraction(1/3.5)])
+                    .presentationDetents([.height(230)])
                     .presentationDragIndicator(.visible)
                     .presentationBackgroundInteraction(.enabled)
             }

@@ -109,20 +109,27 @@ private struct SearchResults: View {
 }
 
 private struct VerseSearchRow: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
+    @AppStorage("useSerifTranslationFont") private var useSerifTranslationFont = true
+
     let match: VerseSearch.Match
     let surah: Surah
     let arabic: Bool
 
     var body: some View {
+        let showExcerpt = arabic || showEnglishTranslation
         VStack(alignment: .leading, spacing: 6) {
             Text("\(surah.transliteration) \(surah.id):\(match.verseNumber)")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(excerpt)
-                .font(arabic ? .title3 : .body)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
+                .foregroundStyle(showExcerpt ? .secondary : .primary)
+            if showExcerpt {
+                Text(excerpt)
+                    .font(arabic ? .title3 : .body)
+                    .fontDesign(!arabic && useSerifTranslationFont ? .serif : .default)
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
+            }
         }
         .padding(.vertical, 4)
     }

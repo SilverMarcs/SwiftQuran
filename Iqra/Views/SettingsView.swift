@@ -1,90 +1,71 @@
 import SwiftUI
 
 struct SettingsView: View {
-    #if os(iOS)
-    private let defaultTranslationFontSize: Double = 18
-    #else
-    private let defaultTranslationFontSize: Double = 13
-    #endif
-
-    private let defaultArabicFontSize: Double = 21
-    private let minFontSize: Double = 10
-    private let maxFontSize: Double = 60
-
-    @AppStorage("arabicTextFontSize") var arabicTextFontSize: Double = 26
-    @AppStorage("translationFontSize") var translationFontSize: Double = 18
+    @Environment(AudioPlayerManager.self) private var audioManager
     @Environment(\.dismiss) private var dismiss
-
-    private let sampleArabicText = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-    private let sampleEnglishText = "In the name of Allah, the Entirely Merciful, the Especially Merciful."
+    @AppStorage("arabicTextFontSize") private var arabicTextFontSize: Double = 26
+    @AppStorage("translationFontSize") private var translationFontSize: Double = 18
+    @AppStorage("useSerifTranslationFont") private var useSerifTranslationFont = true
+    @AppStorage("showEnglishTranslation") private var showEnglishTranslation = true
 
     var body: some View {
+        @Bindable var audioManager = audioManager
+
         NavigationStack {
             Form {
-                fontSettingsSection(
-                    title: "Arabic Text",
-                    fontSize: $arabicTextFontSize,
-                    sampleText: sampleArabicText,
-                    isArabic: true
-                )
+                Section {
+                    Toggle("Continuous Playback", isOn: $audioManager.continuousPlayback)
+                } header: {
+                    Text("Playback")
+                } footer: {
+                    Text("Play from the selected ayah to the end of the surah.")
+                }
 
-                fontSettingsSection(
-                    title: "English Translation",
-                    fontSize: $translationFontSize,
-                    sampleText: sampleEnglishText,
-                    isArabic: false
-                )
+                Section("Arabic Text") {
+                    Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
+                        .font(.system(size: arabicTextFontSize, design: .serif))
+                    Slider(value: $arabicTextFontSize, in: 10...60, step: 1)
+                        .accessibilityLabel("Arabic text size")
+                }
+
+                Section {
+                    Toggle("Show English Translation", isOn: $showEnglishTranslation)
+                    if showEnglishTranslation {
+                        Toggle("Use Serif Font", isOn: $useSerifTranslationFont)
+                        Text("Beginning with the name of ALLAH - the Most Gracious, the Most Merciful.")
+                            .font(.system(size: translationFontSize, design: useSerifTranslationFont ? .serif : .default))
+                            .lineSpacing(3)
+                        Slider(value: $translationFontSize, in: 10...60, step: 1)
+                            .accessibilityLabel("Translation text size")
+                    }
+                }
+
+                Section {
+                    Button("Reset Font Sizes", role: .destructive) {
+                        arabicTextFontSize = 21
+                        #if os(iOS)
+                        translationFontSize = 18
+                        #else
+                        translationFontSize = 13
+                        #endif
+                    }
+                }
             }
             .formStyle(.grouped)
             .navigationTitle("Settings")
             .toolbarTitleDisplayMode(.inline)
+            #if os(iOS)
             .toolbar {
-                ToolbarItem(placement: .destructiveAction) {
-                    Button("Reset", role: .destructive) {
-                        resetAllFontSizes()
-                    }
-                    .foregroundStyle(.red)
-                }
-
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role:. close) {
-                        dismiss()
-                    }
+                    Button(role: .close) { dismiss() }
                 }
             }
-        }
-    }
-
-    func resetAllFontSizes() {
-        arabicTextFontSize = defaultArabicFontSize
-        #if os(iOS)
-        translationFontSize = 18
-        #else
-        translationFontSize = 13
-        #endif
-    }
-
-    @ViewBuilder
-    private func fontSettingsSection(
-        title: String,
-        fontSize: Binding<Double>,
-        sampleText: String,
-        isArabic: Bool
-    ) -> some View {
-        Section(title) {
-            Text(sampleText)
-                .font(.system(size: fontSize.wrappedValue))
-                .fontDesign(isArabic ? .serif : .default)
-
-            Slider(
-                value: fontSize,
-                in: minFontSize...maxFontSize,
-                step: 1
-            )
+            #endif
         }
     }
 }
 
 #Preview {
     SettingsView()
+        .environment(AudioPlayerManager())
 }

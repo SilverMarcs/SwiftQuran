@@ -1,33 +1,31 @@
 import SwiftUI
 
 struct InlineAudioPlayer: View {
+    @Environment(\.showEnglishTranslation) private var showEnglishTranslation
     @Environment(AudioPlayerManager.self) var manager
-    @Environment(\.requestAudioPlayerExpansion) private var requestAudioPlayerExpansion
 
     var body: some View {
         if manager.currentVerse != nil {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(manager.currentSurahTitle)
+                    Text(manager.currentSurah?.title(showEnglishTranslation: showEnglishTranslation) ?? "")
                         .font(.system(size: 13))
                         .lineLimit(1)
-                    
+
                     Text(manager.currentAyahLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 .fontWeight(.medium)
-                
+
                 Spacer()
-                
-                Button {
-                    if manager.isPlaying {
-                        manager.pause()
-                    } else {
-                        resumePlayback()
-                    }
-                } label: {
+
+                #if os(macOS)
+                ContinuousPlaybackButton()
+                #endif
+
+                Button(action: manager.togglePlayback) {
                     Image(systemName: manager.isPlaying ? "pause.fill" : "play.fill")
                         .fontWeight(.semibold)
                         .contentTransition(.symbolEffect(.replace))
@@ -37,17 +35,6 @@ struct InlineAudioPlayer: View {
             .padding()
             .padding(.horizontal, 4)
             .contentShape(.rect)
-            .onTapGesture {
-                Task { @MainActor in
-                    requestAudioPlayerExpansion()
-                }
-            }
-        }
-    }
-    
-    private func resumePlayback() {
-        if let currentVerse = manager.currentVerse {
-            manager.play(verse: currentVerse)
         }
     }
 }

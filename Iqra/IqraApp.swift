@@ -1,7 +1,12 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var showEnglishTranslation = true
+}
+
 @main
 struct IqraApp: App {
+    @AppStorage("showEnglishTranslation") private var showEnglishTranslation = true
     let quranDataManager = QuranDataManager()
     let savedVersesManager = SavedVersesManager()
     let progressManager = ReadingProgressManager()
@@ -15,12 +20,19 @@ struct IqraApp: App {
         #if os(macOS)
         Window("Quran", id: "main") {
             MacContentView()
+                .environment(\.showEnglishTranslation, showEnglishTranslation)
                 .environment(quranDataManager)
                 .environment(savedVersesManager)
                 .environment(progressManager)
                 .environment(audioPlayerManager)
         }
         .commands { MenuCommands() }
+
+        SwiftUI.Settings {
+            SettingsView()
+                .environment(audioPlayerManager)
+                .frame(width: 460, height: 540)
+        }
 
         Window("Prayer Times", id: "prayer-times") {
             PrayerTimesTab()
@@ -30,6 +42,7 @@ struct IqraApp: App {
         #else
         WindowGroup {
             ContentView()
+                .environment(\.showEnglishTranslation, showEnglishTranslation)
                 .environment(quranDataManager)
                 .environment(savedVersesManager)
                 .environment(progressManager)
