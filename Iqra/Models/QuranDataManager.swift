@@ -5,6 +5,7 @@ import SQLite
 @MainActor
 final class QuranDataManager {
     @ObservationIgnored private let database: Connection
+    let verseSearch: VerseSearch
     @ObservationIgnored private var referenceSectionsByVerse: [Int: [VerseReferenceSection]] = [:]
 
     private(set) var surahs: [Surah]
@@ -15,6 +16,7 @@ final class QuranDataManager {
         }
 
         do {
+            verseSearch = VerseSearch(databaseURL: databaseURL)
             database = try Connection(databaseURL.path, readonly: true)
             surahs = []
             surahs = loadSurahs()
