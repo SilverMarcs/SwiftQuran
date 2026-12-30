@@ -13,6 +13,7 @@ struct IqraApp: App {
     let audioPlayerManager = AudioPlayerManager()
 
     init() {
+        TipStore.start()
         _ = PrayerNotificationManager.shared
     }
 
@@ -39,6 +40,12 @@ struct IqraApp: App {
         }
         .restorationBehavior(.disabled)
         .defaultSize(width: 360, height: 470)
+
+        Window("Support Iqra", id: "support") {
+            SupportView(appName: "Iqra")
+        }
+        .restorationBehavior(.disabled)
+        .defaultSize(width: 460, height: 520)
         #else
         WindowGroup {
             ContentView()

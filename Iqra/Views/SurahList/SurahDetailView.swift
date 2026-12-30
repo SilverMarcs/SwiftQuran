@@ -54,6 +54,7 @@ struct SurahDetailView: View {
             .toolbar {
                 SurahToolbar(surah: surah)
             }
+            .tipPrompt(appName: "Iqra", openedID: verses.isEmpty ? nil : surah.id)
             .task {
                 guard !hasPerformedInitialScroll else {
                     return

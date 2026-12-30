@@ -50,6 +50,10 @@ struct SettingsView: View {
                         #endif
                     }
                 }
+
+                Section {
+                    SupportButton(appName: "Iqra")
+                }
             }
             .formStyle(.grouped)
             .navigationTitle("Settings")

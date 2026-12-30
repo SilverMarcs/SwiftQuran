@@ -9,6 +9,10 @@ import SwiftUI
 import SwiftData
 
 struct MenuCommands: Commands {
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+
     @AppStorage("arabicTextFontSize") var arabicTextFontSize: Double = 26
     @AppStorage("translationFontSize") var translationFontSize: Double = 18
     
@@ -16,7 +20,11 @@ struct MenuCommands: Commands {
     private let maxFontSize: Double = 60
     
     var body: some Commands {
-        // CommandGroup(replacing: .newItem) {}
+        #if os(macOS)
+        CommandGroup(after: .appInfo) {
+            Button("Support Iqra…") { openWindow(id: "support") }
+        }
+        #endif
         
         CommandGroup(before: .toolbar) {
             Button {
