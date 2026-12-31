@@ -14,7 +14,7 @@ struct SavedVerseRow: View {
                 .truncationMode(.tail)
 
             if showEnglishTranslation {
-                VerseTranslation(verse: verse)
+                VerseTranslation(verse: verse, compact: true)
             } else {
                 Text("Ayah \(verse.verseIndex)")
                     .font(.subheadline)

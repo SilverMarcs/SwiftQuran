@@ -1,20 +1,31 @@
 import AVFoundation
+import MediaPlayer
 import Observation
 
 @MainActor
 @Observable final class AudioPlayerManager {
     @ObservationIgnored private var player: AVQueuePlayer?
     @ObservationIgnored private var itemObservation: NSKeyValueObservation?
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var timeObserverToken: Any?
     @ObservationIgnored private var remainingVerses: ArraySlice<Verse> = []
     @ObservationIgnored private var currentItem: AVPlayerItem?
     @ObservationIgnored private var nextItem: AVPlayerItem?
+    @ObservationIgnored private var systemPlaybackConfigured = false
 
-    private(set) var isPlaying = false
+    private(set) var isPlaying = false {
+        didSet { updateNowPlaying() }
+    }
     private(set) var currentTime: Double = 0
-    private(set) var duration: Double = 0
-    private(set) var currentVerse: Verse?
-    private(set) var currentSurah: Surah?
+    private(set) var duration: Double = 0 {
+        didSet { if duration != oldValue { updateNowPlaying() } }
+    }
+    private(set) var currentVerse: Verse? {
+        didSet { updateNowPlaying() }
+    }
+    private(set) var currentSurah: Surah? {
+        didSet { updateNowPlaying() }
+    }
 
     var continuousPlayback = UserDefaults.standard.object(forKey: "continuousPlayback") as? Bool ?? true {
         didSet {
@@ -48,6 +59,10 @@ import Observation
             updateQueue()
         }
         guard let player else { return }
+        configureSystemPlayback()
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         player.play()
         isPlaying = true
     }
@@ -65,10 +80,79 @@ import Observation
         isPlaying = false
     }
 
+    func skip(by seconds: Double) {
+        seek(to: min(max(0, currentTime + seconds), duration))
+    }
+
     func seek(to time: Double) {
         guard let player else { return }
         player.seek(to: CMTime(seconds: time, preferredTimescale: 600))
         currentTime = time
+        updateNowPlaying()
+    }
+
+    // Background playback plus lock screen and Control Center controls, set up on first play.
+    private func configureSystemPlayback() {
+        guard !systemPlaybackConfigured else { return }
+        systemPlaybackConfigured = true
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        #endif
+        let center = MPRemoteCommandCenter.shared()
+
+        center.playCommand.addTarget { [weak self] _ in
+            self?.resume()
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            self?.pause()
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            self?.togglePlayback()
+            return .success
+        }
+
+        center.skipBackwardCommand.preferredIntervals = [5]
+        center.skipBackwardCommand.addTarget { [weak self] _ in
+            self?.skip(by: -5)
+            return .success
+        }
+        center.skipForwardCommand.preferredIntervals = [5]
+        center.skipForwardCommand.addTarget { [weak self] _ in
+            self?.skip(by: 5)
+            return .success
+        }
+
+        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self, let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            seek(to: event.positionTime)
+            return .success
+        }
+    }
+
+    private func updateNowPlaying() {
+        let center = MPNowPlayingInfoCenter.default()
+        guard currentVerse != nil, let currentSurah else {
+            center.nowPlayingInfo = nil
+            #if os(macOS)
+            center.playbackState = .stopped
+            #endif
+            return
+        }
+
+        let showEnglishTranslation = UserDefaults.standard.object(forKey: "showEnglishTranslation") as? Bool ?? true
+        center.nowPlayingInfo = [
+            MPMediaItemPropertyTitle: currentSurah.title(showEnglishTranslation: showEnglishTranslation),
+            MPMediaItemPropertyArtist: currentAyahLabel,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+        ]
+        #if os(macOS)
+        center.playbackState = isPlaying ? .playing : .paused
+        #endif
     }
 
     private func makeItem(for verse: Verse) -> AVPlayerItem {
@@ -121,6 +205,14 @@ import Observation
             }
         }
 
+        // Follow pauses the system makes too, such as calls, Siri or unplugged headphones.
+        statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
+            Task { @MainActor in
+                guard let self, self.player === player else { return }
+                self.isPlaying = player.timeControlStatus != .paused
+            }
+        }
+
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserverToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self, weak player] _ in
             MainActor.assumeIsolated {
@@ -135,6 +227,7 @@ import Observation
     private func finishPlayback() {
         pause()
         itemObservation = nil
+        statusObservation = nil
         if let timeObserverToken {
             player?.removeTimeObserver(timeObserverToken)
             self.timeObserverToken = nil
@@ -144,5 +237,8 @@ import Observation
         nextItem = nil
         currentTime = 0
         duration = 0
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
     }
 }

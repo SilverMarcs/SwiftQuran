@@ -54,7 +54,7 @@ struct ContentView: View {
         .sheet(isPresented: $isPlayerExpanded) {
             NavigationStack {
                 ExpandedAudioPlayer()
-                    .presentationDetents([.height(230)])
+                    .presentationDetents([.height(265)])
                     .presentationDragIndicator(.visible)
                     .presentationBackgroundInteraction(.enabled)
             }

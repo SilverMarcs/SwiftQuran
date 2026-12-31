@@ -10,11 +10,11 @@ struct ExpandedAudioPlayer: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 40) {
             GlassEffectContainer {
                 HStack {
                     Button {
-                        manager.seek(to: max(0, manager.currentTime - 5))
+                        manager.skip(by: -5)
                     } label: {
                         Image(systemName: "gobackward.5")
                             .font(.title)
@@ -31,7 +31,7 @@ struct ExpandedAudioPlayer: View {
 
                     
                     Button {
-                        manager.seek(to: min(manager.duration, manager.currentTime + 5))
+                        manager.skip(by: 5)
                     } label: {
                         Image(systemName: "goforward.5")
                             .padding(8)
@@ -49,7 +49,8 @@ struct ExpandedAudioPlayer: View {
             .disabled(manager.duration <= 0)
             .padding(.horizontal)
         }
-        .padding()
+        .padding(.horizontal)
+        .frame(maxHeight: .infinity, alignment: .bottom)
         .toolbarTitleDisplayMode(.inline)
         .navigationTitle(manager.currentSurah?.title(showEnglishTranslation: showEnglishTranslation) ?? "")
         .navigationSubtitle(manager.currentAyahLabel)
